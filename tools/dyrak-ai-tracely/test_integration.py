@@ -48,11 +48,11 @@ class RegressionHarnessTests(unittest.TestCase):
         self.assertEqual(env["PATH"], "/bin")
 
     def test_repeated_failures_cluster_deterministically_without_stderr(self):
-        a = gate.event("rust-fixture", "rust", "a", False, "exit_mismatch")
-        b = gate.event("rust-fixture", "rust", "b", False, "exit_mismatch")
-        c = gate.event("cpp-fixture", "cpp", "c", False, "compile_error")
+        a = gate.event("rust-fixture", "rust", "alpha", False, "exit_mismatch")
+        b = gate.event("rust-fixture", "rust", "beta", False, "exit_mismatch")
+        c = gate.event("cpp-fixture", "cpp", "gamma", False, "compile_error")
         clusters = gate.cluster_failures([a, b, c,
-            gate.event("rust-fixture", "rust", "d", True, "ok")])
+            gate.event("rust-fixture", "rust", "delta", True, "ok")])
         self.assertEqual(sorted(x["occurrences"] for x in clusters), [1, 2])
         self.assertEqual(sum(x["occurrences"] for x in clusters), 3)
         self.assertEqual(a["signature"], b["signature"])
