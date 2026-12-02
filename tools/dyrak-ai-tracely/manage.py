@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / ".runtime"
 SOURCE = RUNTIME / "tracely-upstream"
 COMPOSE = SOURCE / "docker-compose.dyrak-local.yml"
-ENVFILE = SOURCE / ".env"
+ENVFILE = RUNTIME / "tracely.local.env"
 BINDINGS = (
     "8123:8123", "9009:9000", "5432:5432", "6380:6379",
     "9000:9000", "9001:9001",
@@ -126,7 +126,8 @@ def compose(*args: str) -> str:
                        "TRACELY_BACKEND_PORT", "TRACELY_WEB_PORT",
                        "OPENROUTER_API_KEY"):
                 env[key] = value
-    return run("docker", "compose", "--project-name", "dyrak-ai-tracely",
+    return run("docker", "compose", "--env-file", str(ENVFILE),
+               "--project-name", "dyrak-ai-tracely",
                "--file", str(COMPOSE), *args, cwd=SOURCE, env=env)
 
 
