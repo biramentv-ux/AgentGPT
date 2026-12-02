@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import gate
 import emit
+import events
 import manage
 
 
@@ -91,6 +92,24 @@ class RegressionHarnessTests(unittest.TestCase):
         self.assertNotIn("prompt", clean[0])
         self.assertNotIn("api_key", clean[0])
         self.assertNotIn("stdout", clean[0])
+
+    def test_local_agent_outcomes_cluster_repeated_failures_across_runs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "events.jsonl"
+            a = events.make_event("qwen3-coder", "synthetic-task-1", "rust", "compile_error")
+            b = events.make_event("qwen3-coder", "synthetic-task-2", "rust", "compile_error")
+            c = events.make_event("qwen3-coder", "synthetic-task-3", "cpp", "ok")
+            for item in (a, b, c):
+                events.append_event(item, path)
+            rows = events.load_events(path)
+        report = events.cluster_events(rows)
+        self.assertEqual(report["recorded"], 3)
+        self.assertEqual(report["failed"], 2)
+        self.assertEqual(len(report["repeated_clusters"]), 1)
+        self.assertEqual(report["repeated_clusters"][0]["occurrences"], 2)
+        self.assertNotIn("prompt", str(report))
+        with self.assertRaises(ValueError):
+            events.make_event("qwen3-coder", "private@example.com", "rust", "ok")
 
     def test_tracely_refuses_remote_endpoints_or_url_credentials(self):
         self.assertEqual(emit.localhost_endpoint("http://localhost:8000"),
