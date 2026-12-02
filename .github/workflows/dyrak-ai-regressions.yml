@@ -1,0 +1,47 @@
+name: Dyrak AI Rust-C++ regression gate
+on:
+  pull_request:
+    paths:
+      - "tools/dyrak-ai-tracely/**"
+      - ".github/workflows/dyrak-ai-regressions.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/dyrak-ai-tracely/**"
+      - ".github/workflows/dyrak-ai-regressions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dyrak-ai-regression
+  cancel-in-progress: false
+
+jobs:
+  rust-cpp-agent-regressions:
+    name: Offline Rust and C++ agent regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify native compilers and Python
+        run: |
+          rustc --version
+          g++ --version
+          python3 --version
+      - name: Test sanitization, localhost isolation, clustering, fixture promotion
+        run: python3 -m unittest discover -s tools/dyrak-ai-tracely -p "test_*.py" -v
+      - name: Run deterministic agent-code regressions (offline, no API keys)
+        run: |
+          python3 tools/dyrak-ai-tracely/gate.py gate \
+            --report tools/dyrak-ai-tracely/.runtime/gate-report.json \
+            --candidates tools/dyrak-ai-tracely/.runtime/regression-candidates.json
+      - name: Preserve metadata-only gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dyrak-ai-regression-report
+          path: tools/dyrak-ai-tracely/.runtime/gate-report.json
+          retention-days: 7
+          if-no-files-found: ignore
