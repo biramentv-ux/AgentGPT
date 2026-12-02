@@ -34,8 +34,10 @@ def make_event(agent: str, task: str, language: str, reason: str) -> dict:
 def append_event(item: dict, file: Path = EVENT_FILE) -> None:
     file.parent.mkdir(parents=True, exist_ok=True)
     # Store only sanitized records and bound local growth.
-    if file.exists() and sum(1 for _ in file.open(encoding="utf-8")) >= MAX_EVENTS:
-        raise ValueError("Event limit reached. Archive or delete local metadata before recording.")
+    if file.exists():
+        with file.open(encoding="utf-8") as existing:
+            if sum(1 for _ in existing) >= MAX_EVENTS:
+                raise ValueError("Event limit reached. Archive or delete local metadata before recording.")
     with file.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(item, separators=(",", ":"), ensure_ascii=True) + "\n")
 
