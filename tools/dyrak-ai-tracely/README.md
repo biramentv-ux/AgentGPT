@@ -12,7 +12,8 @@
    8c5c3d7e4ace9d8e2735049c8cfb8a4d91a6e1d4 и генерира собствен
    docker-compose.dyrak-local.yml. Всичките осем публични порта се
    свързват единствено към 127.0.0.1. AUTH_MODE=local е задължителен.
-   SESSION_SECRET и SECRETS_ENCRYPTION_KEY се генерират локално и
+   SESSION_SECRET и SECRETS_ENCRYPTION_KEY се генерират локално
+   във .runtime/tracely.local.env извън Docker build context и
    никога не се комитват. Използването на upstream има неговите
    собствени лицензни условия и изисква преглед на точния commit.
 2. **Офлайн Rust/C++ регресии:** gate.py компилира изрично одобрени
