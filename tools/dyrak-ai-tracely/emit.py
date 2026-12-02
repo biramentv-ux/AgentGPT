@@ -10,6 +10,7 @@ import sys
 from urllib.parse import urlparse
 
 from gate import IDENT, event, RUNTIME
+from events import load_events
 
 ALLOWED_ENDPOINTS = frozenset(("127.0.0.1", "localhost", "::1"))
 
@@ -54,7 +55,10 @@ def submit(rows: list[dict], endpoint: str, api_key: str) -> None:
     tracely.init(endpoint=localhost_endpoint(endpoint), api_key=api_key,
                  service_name="dyrak-rustcpp-qa", env="dev", instrument=False, redact=True)
     for row in rows:
-        with tracely.agent("dyrak-rustcpp-qa", version="regression-v1") as span:
+        agent = row.get("agent", "dyrak-rustcpp-qa")
+        if not IDENT.fullmatch(agent):
+            raise ValueError("Invalid agent identity")
+        with tracely.agent(agent, version="regression-v1") as span:
             tracely.set_metadata(span, case_id=row["case_id"], language=row["language"],
                                  check_id=row["check_id"], failure_kind=row["failure_kind"],
                                  failure_signature=row["signature"],
@@ -67,11 +71,17 @@ def submit(rows: list[dict], endpoint: str, api_key: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, default=RUNTIME / "gate-report.json")
+    parser.add_argument("--agent-events", type=Path, default=None,
+                        help="Also publish sanitized local agent execution metadata")
     parser.add_argument("--endpoint", default=os.environ.get(
         "TRACELY_ENDPOINT", "http://127.0.0.1:8000"))
     args = parser.parse_args(argv)
     try:
-        rows = sanitize_report(args.report)
+        rows = sanitize_report(args.report) if args.report.exists() else []
+        if args.agent_events is not None:
+            rows.extend(load_events(args.agent_events))
+        if not rows:
+            raise ValueError("No sanitized regression or agent traces to emit")
         submit(rows, args.endpoint, os.environ.get("TRACELY_INGEST_KEY", ""))
         print(f"Submitted {len(rows)} metadata-only spans to localhost exporter; verify ingestion in Tracely UI")
         return 0
