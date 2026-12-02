@@ -30,10 +30,11 @@ BINDINGS = (
 )
 
 
-def run(*args: str, cwd: Path | None = None) -> str:
+def run(*args: str, cwd: Path | None = None,
+        env: dict[str, str] | None = None) -> str:
     completed = subprocess.run(args, cwd=cwd, check=True, text=True,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               timeout=600)
+                               timeout=600, env=env)
     return completed.stdout.strip()
 
 
@@ -78,7 +79,7 @@ def ensure_checkout() -> None:
     origin = run("git", "remote", "get-url", "origin", cwd=SOURCE)
     head = run("git", "rev-parse", "HEAD", cwd=SOURCE)
     if origin != UPSTREAM or head != PIN:
-        raise RuntimeError("Tracely checkout is not the pinned audited source")
+        raise RuntimeError("Tracely checkout does not match the pinned source")
     if run("git", "diff", "--name-only", "HEAD", cwd=SOURCE):
         raise RuntimeError("Upstream tracked files changed; refusing to run")
 
@@ -112,8 +113,21 @@ def ensure_env() -> None:
 
 def compose(*args: str) -> str:
     require("docker")
+    # Ambient environment takes precedence over .env in Docker Compose.
+    # Explicitly discard shell AI/Telegram secrets and enforce local auth.
+    allow = ("PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "WINDIR",
+             "TEMP", "TMP", "TMPDIR", "XDG_RUNTIME_DIR",
+             "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG")
+    env = {key: os.environ[key] for key in allow if key in os.environ}
+    for line in ENVFILE.read_text(encoding="utf-8").splitlines():
+        if line and "=" in line and not line.startswith("#"):
+            key, value = line.split("=", 1)
+            if key in ("AUTH_MODE", "SESSION_SECRET", "SECRETS_ENCRYPTION_KEY",
+                       "TRACELY_BACKEND_PORT", "TRACELY_WEB_PORT",
+                       "OPENROUTER_API_KEY"):
+                env[key] = value
     return run("docker", "compose", "--project-name", "dyrak-ai-tracely",
-               "--file", str(COMPOSE), *args, cwd=SOURCE)
+               "--file", str(COMPOSE), *args, cwd=SOURCE, env=env)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -131,6 +145,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
         if not COMPOSE.is_file():
             raise RuntimeError("Run prepare before checking the local Tracely stack")
+        ensure_env()
         if args.command == "up":
             compose("config", "--quiet")
             print(compose("up", "--detach", "--build", "--wait"))
