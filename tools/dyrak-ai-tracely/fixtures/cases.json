@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "rust-i64-sum",
+      "language": "rust",
+      "source": "rust/sum.rs",
+      "checks": [
+        {
+          "id": "positive",
+          "stdin": "7 13\n",
+          "stdout": "20\n",
+          "exit": 0
+        },
+        {
+          "id": "negative",
+          "stdin": "-10 -5\n",
+          "stdout": "-15\n",
+          "exit": 0
+        },
+        {
+          "id": "malformed",
+          "stdin": "7\n",
+          "stdout": "",
+          "exit": 2
+        },
+        {
+          "id": "overflow",
+          "stdin": "9223372036854775807 1\n",
+          "stdout": "",
+          "exit": 3
+        }
+      ]
+    },
+    {
+      "id": "cpp-i64-sum",
+      "language": "cpp",
+      "source": "cpp/sum.cpp",
+      "checks": [
+        {
+          "id": "positive",
+          "stdin": "7 13\n",
+          "stdout": "20\n",
+          "exit": 0
+        },
+        {
+          "id": "negative",
+          "stdin": "-10 -5\n",
+          "stdout": "-15\n",
+          "exit": 0
+        },
+        {
+          "id": "malformed",
+          "stdin": "7\n",
+          "stdout": "",
+          "exit": 2
+        },
+        {
+          "id": "overflow",
+          "stdin": "9223372036854775807 1\n",
+          "stdout": "",
+          "exit": 3
+        }
+      ]
+    }
+  ]
+}
